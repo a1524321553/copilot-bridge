@@ -78,9 +78,10 @@ internal static class ConfigCommand
 
         try
         {
-            var backup = configurator.Apply(plan);
-            Console.WriteLine($"Wrote {plan.TargetPath}");
-            if (backup is not null)
+            var backups = configurator.Apply(plan);
+            foreach (var file in plan.Files.Where(static file => !file.IsNoOp))
+                Console.WriteLine($"Wrote {file.TargetPath}");
+            foreach (var backup in backups)
             {
                 Console.WriteLine($"Backup: {backup}");
             }
@@ -173,7 +174,8 @@ internal static class ConfigCommand
     {
         var verb = dryRun ? "Would configure" : "Configuring";
         Console.WriteLine($"{verb} {plan.ClientId} ({plan.Scope.ToString().ToLowerInvariant()} scope)");
-        Console.WriteLine($"  file: {plan.TargetPath}{(plan.IsNew ? " (new)" : "")}");
+        foreach (var file in plan.Files)
+            Console.WriteLine($"  file: {file.TargetPath}{(file.IsNew ? " (new)" : "")}");
         foreach (var line in plan.Summary)
         {
             Console.WriteLine($"  - {line}");
@@ -183,7 +185,11 @@ internal static class ConfigCommand
         {
             Console.WriteLine();
             Console.WriteLine("--- planned file content ---");
-            Console.WriteLine(plan.NewContent.TrimEnd('\r', '\n'));
+            foreach (var file in plan.Files)
+            {
+                Console.WriteLine($"--- {file.TargetPath} ---");
+                Console.WriteLine(file.NewContent.TrimEnd('\r', '\n'));
+            }
             Console.WriteLine("--- end ---");
         }
         else if (dryRun && !plan.IsNew)

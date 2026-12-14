@@ -8,6 +8,7 @@ using CopilotBridge.Cli.Models.Common;
 using CopilotBridge.Cli.Models.Copilot;
 using CopilotBridge.Cli.Models.Codex;
 using CopilotBridge.Cli.Models.GitHub;
+using CopilotBridge.Cli.Models.Gemini;
 using CopilotBridge.Cli.Models.Responses;
 
 namespace CopilotBridge.Cli.Models;
@@ -79,6 +80,16 @@ namespace CopilotBridge.Cli.Models;
 [JsonSerializable(typeof(ResponsesContentPart))]
 [JsonSerializable(typeof(TextControls))]
 [JsonSerializable(typeof(ResponsesStreamEvent))]
+// Gemini CLI / Google Generative Language client edge. These DTOs pin every
+// camelCase JSON name explicitly because this context's global policy is
+// SnakeCaseLower. Register top-levels and the Part type used directly by tests
+// and streaming translation; the remaining graph is reachable from them.
+[JsonSerializable(typeof(GeminiGenerateContentRequest))]
+[JsonSerializable(typeof(GeminiCountTokensRequest))]
+[JsonSerializable(typeof(GeminiGenerateContentResponse))]
+[JsonSerializable(typeof(GeminiCountTokensResponse))]
+[JsonSerializable(typeof(GeminiErrorResponse))]
+[JsonSerializable(typeof(GeminiPart))]
 // Bridge-generated error responses (e.g. unknown model → 400).
 [JsonSerializable(typeof(ErrorResponse))]
 // Usage-probe envelopes — minimal POCOs read by UsageProbe to extract token

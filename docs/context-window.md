@@ -124,6 +124,12 @@
   Grok 4.6/4.7 advertise 500,000 / 372,000 / 128,000; recorded backend facts
   do not imply a Codex picker resource or a bridge inference route.
 
+- **2026-12-14 addition:** `gpt-6.3-astra` reports coherent 1,050,000 total /
+  922,000 prompt / 128,000 output limits. The projector may therefore expose
+  the live 1,050,000 context and a 778,000 compaction threshold. Its pinned
+  official resource starts at 272,000 context, 872,000 maximum context, and
+  requires Codex 0.177.0.
+
 ## 1. Where the context window comes from — the client, not the server
 
 Claude Code computes the window in `getContextWindowForModel(model, betas)`

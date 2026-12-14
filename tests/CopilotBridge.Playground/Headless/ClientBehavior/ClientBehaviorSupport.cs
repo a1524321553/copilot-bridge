@@ -40,6 +40,10 @@ internal static class ClientBehaviorSupport
     /// <see cref="ServeScenario.Gpt56ToAstra"/> scenario.</summary>
     public const string LatestGptBackend = "gpt-6-astra";
 
+    /// <summary>Existing live-probed Responses backend used by Gemini CLI while
+    /// the Gemini client edge remains independent of any unprobed gemini-* model.</summary>
+    public const string LatestGeminiBackend = "gpt-6.2-sol";
+
     /// <summary>Reviewed Codex app-server build used by the behavior flywheel.</summary>
     public const string CodexVersion = "0.153.4";
 

@@ -11,7 +11,7 @@ internal enum UpstreamTimeoutPhase
 }
 
 /// <summary>
-/// Thrown by either forward path — <c>/cc</c> (Anthropic passthrough) or Codex
+/// Thrown by a model forward path — <c>/cc</c>, <c>/codex</c>, or <c>/gemini</c>
 /// (Responses) — when a <see cref="UpstreamTimeoutPhase"/> inactivity budget (see
 /// <c>Hosting.Options.UpstreamTimeoutOptions</c>) elapses with no upstream
 /// progress. This is a bridge-initiated abort of an unresponsive Copilot, NOT a

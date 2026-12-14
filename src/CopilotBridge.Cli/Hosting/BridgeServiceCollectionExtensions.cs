@@ -9,6 +9,7 @@ using CopilotBridge.Cli.Models.Anthropic.Request;
 using CopilotBridge.Cli.Pipeline;
 using CopilotBridge.Cli.Pipeline.Adapters.ClaudeCode;
 using CopilotBridge.Cli.Pipeline.Adapters.Codex;
+using CopilotBridge.Cli.Pipeline.Adapters.Gemini;
 using CopilotBridge.Cli.Pipeline.Response;
 using CopilotBridge.Cli.Pipeline.Response.Detection;
 using CopilotBridge.Cli.Pipeline.Routing;
@@ -313,6 +314,12 @@ internal static class BridgeServiceCollectionExtensions
         services.AddScoped<ResponsesToIrInboundAdapter>();
         services.AddScoped<IrToResponsesOutboundAdapter>();
         services.AddScoped<CopilotResponsesStrategy>();
+
+        // --- Gemini CLI / Google Generative Language client edge ----------
+        // Client adapters only: Gemini requests still run through the same IR
+        // pipeline and select one of the two implemented upstream strategies.
+        services.AddScoped<GeminiToIrInboundAdapter>();
+        services.AddScoped<GeminiIrToResponseOutboundAdapter>();
 
         // The Anthropic-IR pipeline is composed per request scope: its stages,
         // strategies, and the injected context are all scoped. BuildAnthropicPipeline

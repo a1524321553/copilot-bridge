@@ -1,0 +1,39 @@
+{
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        { "text": "Write the canary, then read the file." }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call_capture_1",
+            "name": "run_shell_command",
+            "args": {
+              "command": "write canary"
+            }
+          },
+          "thoughtSignature": "skip_thought_signature_validator"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_capture_1",
+            "name": "run_shell_command",
+            "response": {
+              "output": "<untrusted_context>\nOutput: (empty)\n</untrusted_context>"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

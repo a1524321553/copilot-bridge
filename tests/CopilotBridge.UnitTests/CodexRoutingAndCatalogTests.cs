@@ -31,6 +31,7 @@ public class CodexRoutingAndCatalogTests
         new object[] { "gpt-6.1-sol" },
         new object[] { "gpt-6.2-astra" },
         new object[] { "gpt-6.2-sol" },
+        new object[] { "gpt-6.3-astra" },
         new object[] { "gpt-5.6-luna-utility" },
         new object[] { "mai-code-2" },
         new object[] { "gpt-5.4-nano" },
@@ -76,6 +77,7 @@ public class CodexRoutingAndCatalogTests
     [Theory]
     [InlineData("gpt-6.2-astra", "low,medium,high,xhigh,max")]
     [InlineData("gpt-6.2-sol", "low,medium,high,xhigh,max")]
+    [InlineData("gpt-6.3-astra", "low,medium,high,xhigh,max")]
     [InlineData("gpt-5.6-luna-utility", "none,low,medium,high,xhigh,max")]
     [InlineData("mai-code-2", "none,low,medium,high,xhigh,max")]
     public void NovemberProfiles_UseExactProbedContract(string id, string efforts)
@@ -165,6 +167,7 @@ public class CodexRoutingAndCatalogTests
     [InlineData("gpt-6-luna",     "none,low,medium,high,xhigh,max", false, true)]
     [InlineData("gpt-6-sol",      "none,low,medium,high,xhigh,max", false, true)]
     [InlineData("gpt-6.1-sol",    "low,medium,high,xhigh,max", false, true)]
+    [InlineData("gpt-6.3-astra",  "low,medium,high,xhigh,max", false, true)]
     [InlineData("gpt-5.4-nano",   "none,low,medium,high,xhigh", false, true)]
     [InlineData("gpt-6.1-terra",  "none,low,medium,high,xhigh,max", false, true)]
     [InlineData("mai-code-2-flash", "minimal,none,low,medium,high,xhigh,max", false, true)]
@@ -195,6 +198,7 @@ public class CodexRoutingAndCatalogTests
     [InlineData("gpt-6-luna", true)]
     [InlineData("gpt-6-sol", true)]
     [InlineData("gpt-6.1-sol", true)]
+    [InlineData("gpt-6.3-astra", true)]
     [InlineData("gpt-5.3-codex", false)]   // large — rejects max
     public void Catalog_MaxAcceptanceMatchesLiveContract(string id, bool acceptsMax)
     {
@@ -204,10 +208,10 @@ public class CodexRoutingAndCatalogTests
     }
 
     [Fact]
-    public void Catalog_HasAllSixteenModels_AndUniformCoercions()
+    public void Catalog_HasAllSeventeenModels_AndUniformCoercions()
     {
         var catalog = new CodexModelProfileCatalog();
-        Assert.Equal(16, catalog.Count);
+        Assert.Equal(17, catalog.Count);
         // The three uniform coercions are catalog-level facts (apply to every model).
         Assert.True(CodexModelProfileCatalog.StripsServiceTier);
         Assert.True(CodexModelProfileCatalog.StripsStoreTrue);

@@ -15,12 +15,13 @@ small, so trimming + source-generated JSON are mandatory, not optional. Builds
 for **win-x64, win-arm64, linux-x64, osx-arm64** (each on its own runner — Native
 AOT cannot cross-OS compile).
 
-**As-built (M1, done):** Claude Code (Anthropic Messages shape) →
-`POST /cc/v1/messages` → **byte-level passthrough** to Copilot's *native*
-`/v1/messages` endpoint. There is **no** Anthropic↔OpenAI translation on this
-path: Copilot turned out to expose a native Anthropic endpoint (discovered after
-the first design; see `docs/design.md` v0.2). Translating to OpenAI (Codex) and
-Gemini shapes is future work (M3/M4).
+**As-built:** Claude Code (Anthropic Messages shape) uses `/cc/v1/messages` and
+Copilot's native `/v1/messages`; Codex (Responses shape) uses
+`/codex/responses` through the shared IR and Copilot `/responses`. Gemini CLI
+(Google Generative Language shape) uses `/gemini/v1beta/...`, translating
+through that same IR to an already supported backend model. This client edge
+does not itself add a `gemini-*` Copilot model or the legacy
+`/chat/completions` strategy.
 
 > ⚠️ **Watch for stale "planned" prose.** Parts of `CLAUDE.md` ("Architecture
 > (planned)", "first milestone … translated to Copilot OpenAI Chat Completions")

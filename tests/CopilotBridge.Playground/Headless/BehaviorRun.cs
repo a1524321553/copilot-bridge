@@ -25,8 +25,8 @@ namespace CopilotBridge.Playground.Headless;
 /// </remarks>
 internal sealed record BehaviorManifest(
     string CaseId,
-    string Client,        // "codex" | "claude"
-    string Route,         // "/codex" | "/cc" | "/cc->gpt"
+    string Client,        // "codex" | "claude" | "gemini"
+    string Route,         // "/codex" | "/cc" | "/cc->gpt" | "/gemini"
     string Model,
     ServeScenario Scenario, // the appsettings scenario the bridge ran under
     int ClientExitCode,
@@ -40,10 +40,10 @@ internal sealed record BehaviorManifest(
     ForcedCapiForbiddenOperation? ForcedCapiForbiddenOperation = null,
     string? ResolvedModel = null,
     string? VisionEvidencePath = null);
-    // NOTE: the saved-stdout/stderr file paths are NOT fields here — they are DERIVED by
-    // BehaviorRun.Write from CaseId + utcStamp (the code that owns the write), and
-    // returned to the caller via its out params. Putting them on the record invited a
-    // footgun: a caller would pass "" and never see the real path on its own instance.
+// NOTE: the saved-stdout/stderr file paths are NOT fields here — they are DERIVED by
+// BehaviorRun.Write from CaseId + utcStamp (the code that owns the write), and
+// returned to the caller via its out params. Putting them on the record invited a
+// footgun: a caller would pass "" and never see the real path on its own instance.
 
 internal static class BehaviorRun
 {

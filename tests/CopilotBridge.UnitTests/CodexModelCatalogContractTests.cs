@@ -383,6 +383,64 @@ public sealed class CodexModelCatalogContractTests
                 model.GetProperty("base_instructions").GetString());
     }
 
+    // Contract: GPT-6.3 Astra uses the complete official Codex resource, but the
+    // picker must omit Ultra and Persistent because Copilot rejects both exact
+    // values. Coherent live limits may raise capacity; inconsistent limits retain
+    // the reviewed official context and compaction fields.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void DecemberGpt63AstraPicker_UsesOfficialResourceAndOnlyLiveEfforts(
+        bool newerBaseline, bool coherentLiveLimits)
+    {
+        const string slug = "gpt-6.3-astra";
+        var baseline = LoadBaseline();
+        Assert.DoesNotContain(baseline.Models, row => row.GetProperty("slug").GetString() == slug);
+        var official = CodexSupplementalCatalog.Load().Models.Single(
+            row => row.GetProperty("slug").GetString() == slug);
+        var source = newerBaseline
+            ? ReplaceProperty(official, "description", "newer baseline owns GPT-6.3 metadata")
+            : official;
+        if (newerBaseline) baseline = baseline with { Models = [.. baseline.Models, source] };
+
+        var live = coherentLiveLimits
+            ? Live(slug, 1_050_000, 922_000, 128_000)
+            : Live(slug, 1_050_000, 1_050_000, 128_000);
+        var result = Project(baseline, [live]);
+        var model = Assert.Single(result.Models,
+            row => row.GetProperty("slug").GetString() == slug);
+
+        Assert.True(model.GetProperty("supported_in_api").GetBoolean());
+        Assert.Equal("list", model.GetProperty("visibility").GetString());
+        Assert.Equal("0.177.0", model.GetProperty("minimal_client_version").GetString());
+        Assert.Equal(source.GetProperty("description").GetString(), model.GetProperty("description").GetString());
+        AssertGpt61PickerEfforts(model);
+        var officialEfforts = official.GetProperty("supported_reasoning_levels").EnumerateArray()
+            .Select(level => level.GetProperty("effort").GetString())
+            .ToArray();
+        Assert.Contains("ultra", officialEfforts);
+        Assert.Contains("persistent", officialEfforts);
+        Assert.Equal(
+            coherentLiveLimits ? 1_050_000 : 272_000,
+            model.GetProperty("context_window").GetInt32());
+        Assert.Equal(
+            coherentLiveLimits ? 1_050_000 : 872_000,
+            model.GetProperty("max_context_window").GetInt32());
+        if (coherentLiveLimits)
+            Assert.Equal(778_000, model.GetProperty("auto_compact_token_limit").GetInt32());
+        else
+            Assert.Equal(JsonValueKind.Null, model.GetProperty("auto_compact_token_limit").ValueKind);
+        Assert.True(JsonElement.DeepEquals(
+            source.GetProperty("model_messages"),
+            model.GetProperty("model_messages")));
+        if (!newerBaseline)
+            Assert.Equal(
+                official.GetProperty("model_messages").GetProperty("instructions_template").GetString(),
+                model.GetProperty("base_instructions").GetString());
+    }
+
     [Theory]
     [InlineData("gpt-5.6-luna-utility")]
     [InlineData("mai-code-2")]

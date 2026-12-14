@@ -24,6 +24,7 @@ public class ClientConfigTests
         Assert.Equal(9000, BridgeConnectionFactory.Create(config).Port);
         Assert.Equal("http://localhost:9000/cc", BridgeConnectionFactory.Create(config).ClaudeCodeBaseUrl);
         Assert.Equal("http://localhost:18765/codex", BridgeConnectionFactory.Create(config, 18765).CodexBaseUrl);
+        Assert.Equal("http://localhost:18765/gemini", BridgeConnectionFactory.Create(config, 18765).GeminiCliBaseUrl);
     }
 
     [Fact]
@@ -576,7 +577,7 @@ public class ClientConfigTests
     {
         using var services = ClientConfigServices.Build();
         var configurators = services.GetServices<IClientConfigurator>().Select(c => c.ClientId).ToArray();
-        Assert.Equal(["claude-code", "codex"], configurators);
+        Assert.Equal(["claude-code", "codex", "gemini-cli"], configurators);
         Assert.Null(services.GetService<CopilotBridge.Cli.Copilot.ICopilotClient>());
     }
 

@@ -100,7 +100,9 @@ internal sealed class CodexCatalogProjector
             };
 
             // The official Codex resource advertises Ultra, but the exact
-            // GPT-6.1 Sol/Terra and GPT-6.2 Astra/Sol profiles reject it
+            // GPT-6.1 Sol/Terra, GPT-6.2 Astra/Sol, and GPT-6.3 Astra profiles
+            // reject it. GPT-6.3 Astra also rejects the official resource's
+            // Persistent tier
             // (Gpt61Sol_Effort_ReProbe / October2026_CandidateContracts_Probe /
             // November2026_CandidateContracts_Probe).
             // Apply this to every source record,
@@ -110,7 +112,8 @@ internal sealed class CodexCatalogProjector
                  string.Equals(slug, "gpt-6.1-sol", StringComparison.Ordinal) ||
                  string.Equals(slug, "gpt-6.1-terra", StringComparison.Ordinal) ||
                  string.Equals(slug, "gpt-6.2-astra", StringComparison.Ordinal) ||
-                 string.Equals(slug, "gpt-6.2-sol", StringComparison.Ordinal)) &&
+                 string.Equals(slug, "gpt-6.2-sol", StringComparison.Ordinal) ||
+                 string.Equals(slug, "gpt-6.3-astra", StringComparison.Ordinal)) &&
                 _profiles.Get(slug) is { } profile)
             {
                 var accepted = profile.AcceptedEfforts.ToHashSet(StringComparer.Ordinal);

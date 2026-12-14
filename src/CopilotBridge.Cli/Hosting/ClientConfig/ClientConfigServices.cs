@@ -44,6 +44,7 @@ internal static class ClientConfigServices
     {
         services.AddSingleton<IClientConfigurator, ClaudeCodeConfigurator>();
         services.AddSingleton<IClientConfigurator, CodexConfigurator>();
+        services.AddSingleton<IClientConfigurator, GeminiCliConfigurator>();
         return services;
     }
 }

@@ -246,6 +246,19 @@ internal sealed class CodexModelProfileCatalog
                 SupportsMultimodalFunctionOutput = true,
             };
 
+        // December2026_Gpt63Astra_CandidateContract_Probe (2026-12-14): the
+        // exact id accepts low/medium/high/xhigh/max and rejects
+        // minimal/none/ultra/persistent. Function/custom/web-search tools and
+        // two-turn structured image output succeed; the uniform rejections still
+        // apply. Low is the least-expensive accepted fallback.
+        yield return new CodexModelProfile
+        {
+            CanonicalId = "gpt-6.3-astra",
+            AcceptedEfforts = ["low", "medium", "high", "xhigh", "max"],
+            DefaultEffort = "low",
+            SupportsMultimodalFunctionOutput = true,
+        };
+
         // The same exact-id sweep accepts none/low/medium/high/xhigh/max on
         // Utility and MAI 2, rejecting minimal/ultra. Neither has a reviewed
         // official Codex resource, so these rows establish inference routing

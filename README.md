@@ -4,8 +4,8 @@
 [![Release](https://github.com/hooyao/copilot-bridge/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/hooyao/copilot-bridge/actions/workflows/release.yml)
 [![Latest release](https://img.shields.io/github/v/release/hooyao/copilot-bridge)](https://github.com/hooyao/copilot-bridge/releases/latest)
 
-Use your **GitHub Copilot** subscription as the model backend for **Claude Code**
-and **Codex** (Gemini CLI is on the roadmap). copilot-bridge is a small reverse
+Use your **GitHub Copilot** subscription as the model backend for **Claude Code**,
+**Codex**, and the experimental **Gemini CLI** client edge. copilot-bridge is a small reverse
 proxy that exposes Copilot's LLM API under a vendor-neutral URL per client, so
 each CLI talks to the bridge as if it were talking to its native provider.
 
@@ -17,7 +17,7 @@ See [the distribution quick start](dist/README.md) for login and Codex setup.
 ```
 Claude Code (Anthropic shape) ──► /cc/v1/messages       ┐
 Codex       (Responses shape) ──► /codex/responses       ├─► copilot-bridge ─► GitHub Copilot
-Gemini CLI  (Gemini shape)    ──► /gemini/v1/...  (soon)  ┘
+Gemini CLI  (Gemini shape)    ──► /gemini/v1beta/models/... ┘
 ```
 
 The OpenAI Images API is available at `POST /v1/images/generations` and
@@ -66,8 +66,9 @@ for win-x64, win-arm64, linux-x64, and osx-arm64.
 
 ## Why use it
 
-- **One Copilot subscription, two agents.** Point Claude Code at `/cc` and Codex
-  at `/codex`; both bill against your Copilot plan, not an Anthropic/OpenAI account.
+- **One Copilot subscription, three client shapes.** Point Claude Code at `/cc`,
+  Codex at `/codex`, and Gemini CLI at `/gemini`; the bridge still authenticates
+  only to Copilot rather than Anthropic, OpenAI, or Google model billing.
 - **Claude Opus 5.5 with native 1M context.** Copilot exposes
   `claude-opus-5.5`; Claude Code's `claude-opus-5-5` normalizes to that id.
   Other Claude ids returned `model_not_supported` on the account used for the
@@ -209,6 +210,49 @@ JSON**, so it must not contain comments:
 Select `claude-opus-5-5` in Claude Code. The bridge normalizes it to Copilot's
 `claude-opus-5.5`. Other Claude models depend on Copilot account access.
 
+## Point Gemini CLI at the bridge (experimental)
+
+Gemini CLI has an official custom Google API base-URL override. Configure its
+global user files in one step:
+
+```pwsh
+copilot-bridge config gemini-cli
+copilot-bridge config gemini-cli --dry-run
+```
+
+The command surgically updates `~/.gemini/.env` and
+`~/.gemini/settings.json` (or the user root selected by `GEMINI_CLI_HOME`). It
+sets `GOOGLE_GEMINI_BASE_URL=http://localhost:8765/gemini`, selects
+`gpt-6.2-sol`, selects Gemini API-key auth, and fills a missing
+`GEMINI_API_KEY` with the non-secret `copilot-bridge` placeholder. Existing API
+keys and all unrelated settings/env lines are preserved; the bridge ignores the
+downstream placeholder and continues to own Copilot authentication.
+
+This is a **Gemini CLI protocol adapter**, not a claim that Copilot's
+`gemini-*` models are supported. It routes the Google request shape through the
+shared IR to an already verified bridge model. Choosing an unprobed `gemini-*`
+id still fails at the unimplemented Copilot `/chat/completions` backend.
+
+Real-client verification used the official Gemini CLI v0.71.1 release bundle:
+`config gemini-cli` wrote an isolated global settings/.env pair, the client read
+those files without connection env overrides, executed matching
+`run_shell_command` and `read_file` tool-use/result rounds through
+`gpt-6.2-sol`, returned the exact file canary, and completed with no client error
+event. All three matching Copilot Responses requests returned 200.
+
+Manual equivalent:
+
+```json
+{ "security": { "auth": { "selectedType": "gemini-api-key" } } }
+```
+
+```dotenv
+# ~/.gemini/.env
+GOOGLE_GEMINI_BASE_URL=http://localhost:8765/gemini
+GEMINI_MODEL=gpt-6.2-sol
+GEMINI_API_KEY=copilot-bridge
+```
+
 ## Point Codex at the bridge
 
 **One step:**
@@ -311,6 +355,13 @@ Exact live `model_not_supported` responses retire `gpt-5.4`, `gpt-5.4-mini`,
 `gpt-5.5`, `gpt-5.6-terra`, and `gpt-5-mini`. Grok 4.6/4.7 backend facts are
 recorded separately; this does not add a Grok route or native Codex compatibility.
 Claude models were excluded from this reconciliation.
+
+The 2026-12-14 reconciliation adds exact Responses and picker support for
+`gpt-6.3-astra`, bringing the catalog to 17 exact profiles. Live probes accept
+low/medium/high/xhigh/max and reject minimal/none/ultra/persistent. The complete
+official Codex resource requires client 0.177.0; `/codex/models` filters the
+rejected Ultra and Persistent choices while preserving the pinned source record.
+Live discovery reports coherent 1,050,000/922,000/128,000 limits.
 
 **Or do it by hand** — edit `~/.codex/config.toml`, set the default model +
 provider at the top and add the provider block:
@@ -693,7 +744,7 @@ Enterprise administrators must explicitly enable the new-model policy during rol
 | ✅ M1 | Claude Code → Copilot Anthropic; identity adapters; full preprocessing pipeline |
 | ✅ M2 | Cross-platform publish (win-x64, win-arm64, linux-x64, osx-arm64) |
 | ✅ M3 | Codex (Responses shape) → `/codex/responses`; T1–T4 translators through the shared IR; command-auth `/codex/models` discovery with safe large-context limits; live `codex.exe` end-to-end |
-| M4 | Gemini CLI client + IR↔Gemini translators |
+| ✅ M4 | Gemini CLI Google-wire endpoints + IR adapters + two-file config command; official v0.71.1 multi-tool client verification through `gpt-6.2-sol` |
 
 ## References
 

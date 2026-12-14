@@ -27,7 +27,7 @@ Set-Location $runtime
 ```
 
 Complete the device-code login using an account with Copilot access. Keep the
-bridge console running, fully restart Codex, then select GPT-6.2 Astra/Sol or
+bridge console running, fully restart Codex, then select GPT-6.3 Astra, GPT-6.2 Astra/Sol, or
 another available model. Credentials must be created on each machine; Windows
 DPAPI credentials from another machine cannot be reused. GitHub CLI login is
 not required to run the bridge. Configuring Codex from the final runtime path

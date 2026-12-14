@@ -108,7 +108,7 @@ internal sealed class ClaudeCodeConfigurator : IClientConfigurator
         return (content, summary);
     }
 
-    public string? Apply(ConfigPlan plan) => ConfigFileWriter.Write(plan);
+    public IReadOnlyList<string> Apply(ConfigPlan plan) => ConfigFileWriter.WriteAll(plan);
 
     public ConfigState Read(BridgeConnection connection, ConfigScope scope)
     {

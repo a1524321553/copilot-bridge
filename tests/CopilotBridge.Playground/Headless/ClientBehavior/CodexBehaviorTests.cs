@@ -327,17 +327,18 @@ public class CodexBehaviorTests
     }
 
     /// <summary>
-    /// Exact GPT-6.2 picker selection and multi-tool execution evidence. The
+    /// Exact recent GPT picker selection and multi-tool execution evidence. The
     /// verdict requires this run's client-owned SQLite log and tool round-trips.
     /// </summary>
     [Theory]
     [InlineData("gpt-6.2-astra")]
     [InlineData("gpt-6.2-sol")]
-    public async Task Codex_Gpt62_PickerAndMultiToolTask_ProducesDispatchLogForVerdict(string model)
+    [InlineData("gpt-6.3-astra")]
+    public async Task Codex_RecentGpt_PickerAndMultiToolTask_ProducesDispatchLogForVerdict(string model)
     {
         var source = Environment.GetEnvironmentVariable("COPILOT_BRIDGE_TEST_PLUGIN_CREDENTIAL_SOURCE_DIRECTORY")
             ?? throw new InvalidOperationException("Set an authorized version-3 credential source directory.");
-        var canary = model.Replace('-', '_') + "_picker_canary_112026";
+        var canary = model.Replace('-', '_') + "_picker_canary_121426";
         var prompt =
             "Complete this small programming task using actual tools, not simulated results. "
             + "Use apply_patch to create sales.csv with header item,quantity,price and rows "
@@ -350,10 +351,12 @@ public class CodexBehaviorTests
             + "Also write the exact line " + canary + " to verified.txt and read it back. "
             + "Report the final line totals, grand total and canary from actual tool outputs, then stop.";
         await DriveAndRecordAsync(
-            "codex-gpt62-picker-" + model,
+            "codex-recent-gpt-picker-" + model,
             prompt,
             modelReasoningEffort: "high",
-            expectedCodexVersion: Environment.GetEnvironmentVariable("COPILOT_BRIDGE_TEST_CODEX_VERSION") ?? "0.169.1",
+            expectedCodexVersion: model == "gpt-6.3-astra"
+                ? "0.177.0"
+                : Environment.GetEnvironmentVariable("COPILOT_BRIDGE_TEST_CODEX_VERSION") ?? "0.169.1",
             credentialSourceDirectory: source,
             credentialStagingMode: CredentialStagingMode.CopilotPluginVersionThree,
             model: model,

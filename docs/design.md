@@ -181,3 +181,40 @@ tools remain rejected, with no route, coercion, or native-client promise added.
 The official .NET 10 release feed identifies SDK 10.0.404 as the latest stable
 10.x SDK (runtime 10.0.15). It is already installed locally; `global.json` now
 pins it instead of 10.0.301, retaining the existing latest-patch policy.
+
+## 2026-12-02 — Add the Gemini CLI client edge without inventing a Gemini backend
+
+Official Gemini CLI revision
+`e98c23e8a77afc4fea24b014a37a8d38d4483169` uses `@google/genai` 1.30.0 and
+supports `GOOGLE_GEMINI_BASE_URL`. The SDK appends its API version and sends
+Google Developer API `generateContent`, `streamGenerateContent?alt=sse`, and
+`countTokens` paths. The bridge now mounts those paths below `/gemini`, maps the
+typed Google shape through the existing Anthropic IR, and reuses the already
+implemented Anthropic/Responses upstream strategies. Gemini CLI configuration
+is a compound surgical edit of global `settings.json` plus `.env` and defaults
+to the already verified `gpt-6.2-sol` backend.
+
+This client-edge decision deliberately does not promote `gemini-*` name
+recognition into backend support: Copilot serves those names through the still
+unimplemented `/chat/completions` strategy, and no model profile may be added
+without live endpoint probes. The official Gemini CLI v0.71.1 release bundle
+then passed the client gate using only an isolated `config gemini-cli` output:
+the client executed `run_shell_command` and `read_file`, echoed two matching tool
+results, returned the exact canary, and reported a successful terminal with no
+client error event. The corresponding three `gpt-6.2-sol` Responses requests
+carried matching string-valued function outputs and all returned HTTP 200.
+
+## 2026-12-14 — Add GPT-6.3 Astra from live and official evidence
+
+Copilot discovery exposes exact `gpt-6.3-astra` on `/responses`. The targeted
+contract probe confirms low/medium/high/xhigh/max, function/custom/web-search,
+and two-turn structured multimodal function output. It rejects
+minimal/none/ultra/persistent and retains the uniform store/service-tier/image
+generation rejections, so unsupported efforts fall back to low.
+
+The complete official Codex resource is pinned from `openai/codex` commit
+`8b7448bd1489ccff187abb4d59a35809f9fd020d` with source and resource SHA-256
+provenance. It requires Codex 0.177.0 and offers Ultra and Persistent, which the
+projector removes from both supplemental and future same-slug baseline records
+because Copilot rejects them. Coherent live 1,050,000/922,000/128,000 limits
+permit the standard capacity uplift and 778,000 compaction threshold.

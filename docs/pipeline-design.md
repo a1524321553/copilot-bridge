@@ -154,8 +154,10 @@ full set:
 > (`Responses →T1→ IR →T2→ Responses`) — is guarded by the A-invariant
 > round-trip tests and proven by a live `codex.exe` end-to-end run (plain +
 > tool turns). The §3.3 inventory's `OpenAiToBridge*` rows are now realized as
-> these Codex translators. Gemini (M4) remains genuinely IR-translated for the
-> same reasons.
+> these Codex translators. The 2026-12 Gemini CLI edge follows the same rule:
+> `GeminiToIrInboundAdapter` and `GeminiIrToResponseOutboundAdapter` translate
+> the Google shape at the client boundary, while existing Anthropic/Responses
+> strategies continue to own the upstream boundary.
 
 > **2026-08 — native Codex response fidelity.** The request still follows the
 > architecture above (`Responses → T1 → IR → T2 → Responses`). The streaming
@@ -335,7 +337,7 @@ Request side (client → IR → backend):
 | --- | --- | --- |
 | Anthropic client → IR | identity | M1 |
 | Codex/Responses client → IR | `ResponsesToIrInboundAdapter` (T1) | ✅ M3 |
-| Gemini client → IR | `GeminiToBridgeRequestAdapter` | M4 |
+| Gemini client → IR | `GeminiToIrInboundAdapter` | ✅ M4 client edge |
 | IR → Anthropic backend | identity | M1 |
 | IR → Responses backend | T2 (in `CopilotResponsesStrategy`) | ✅ M3 |
 
@@ -347,11 +349,11 @@ Response side (backend → IR → client; all streaming variants are stateful):
 | Responses backend → IR | T3 (in `CopilotResponsesStrategy`) | ✅ M3 |
 | IR → Anthropic client | identity | M1 |
 | IR → Codex/Responses client | `IrToResponsesOutboundAdapter` (T4) | ✅ M3 |
-| IR → Gemini client | `BridgeToGeminiResponseAdapter` | M4 |
+| IR → Gemini client | `GeminiIrToResponseOutboundAdapter` | ✅ M4 client edge |
 
 **Total non-identity translators: 6** (3 in each direction). Each request
-transits at most 2. The Codex/Responses set (T1–T4) shipped in M3; Gemini (T?)
-is M4. Adding a new client = 1 inbound + 1 outbound adapter; a new backend shape
+transits at most 2. The Codex/Responses set (T1–T4) shipped in M3; the Gemini
+client-edge pair shipped in M4. Adding a new client = 1 inbound + 1 outbound adapter; a new backend shape
 = 1 of each. Linear growth.
 
 ### 3.4 Feature preservation across shapes
@@ -373,8 +375,9 @@ Translation rules:
   budget is named.
 - **Prompt caching IR → OpenAI**: drop `cache_control` (OpenAI handles
   prefix matching implicitly).
-- **Prompt caching IR → Gemini**: M3 drops; M4 may use Gemini's `cachedContent`
-  API out-of-band.
+- **Prompt caching IR → Gemini**: the client edge does not invent a
+  `cachedContent` resource; that Google out-of-band API is outside the current
+  bridge scope.
 - **Prompt caching OpenAI/Gemini → IR**: heuristic — attach `cache_control` at
   end of system block + last block of first user message (Anthropic best
   practice).
@@ -743,7 +746,7 @@ handler picks the right pair based on its URL prefix:
 ```
 /cc/v1/messages    → ClaudeCode adapters (identity for Anthropic shape == IR)
 /codex/responses   → Codex adapters (translate Responses shape ↔ IR)
-/gemini/v1/...     → Gemini adapters (translate Gemini shape ↔ IR)
+/gemini/v1beta/... → Gemini adapters (translate Gemini shape ↔ IR; `/v1` also accepted)
 ```
 
 Strategy-side translators (IR ↔ backend shape) are an internal concern of the
@@ -2092,6 +2095,15 @@ Grok 4.6/4.7 observations live in
 catalog: both reject custom grammar tools, and no Grok route or native-client
 promise is added. Claude models were excluded by account-access scope.
 
+The 2026-12-14 reconciliation adds `gpt-6.3-astra` as the 17th exact Responses
+profile. `December2026_Gpt63Astra_CandidateContract_Probe` confirms exact-id
+liveness, low/medium/high/xhigh/max effort acceptance, rejection of
+minimal/none/ultra/persistent, function/custom/web-search support, and structured
+multimodal function output. Its complete official Codex resource is pinned from
+`openai/codex` commit `8b7448bd1489ccff187abb4d59a35809f9fd020d`, requires
+Codex 0.177.0, and is supplemented into older catalogs. Projection removes the
+rejected Ultra and Persistent choices without changing the source record.
+
 1. Run `tests/CopilotBridge.Playground/CopilotGapProbes.DumpClaudeModelsAndCapabilities`
    to see what Copilot exposes on the current account.
 2. Run `tests/CopilotBridge.Playground/ModelProfileProbe.Thinking_ProbeAcceptance`,
@@ -2142,7 +2154,7 @@ entirely — the URL **is** the client identity.
 | --- | --- | --- | --- |
 | `/cc/v1/...` | Claude Code | Anthropic Messages | `messages`, `messages/count_tokens`, `models` |
 | `/codex/...` (M3+) | Codex | OpenAI Responses + Codex metadata | `POST responses`, `GET models?client_version=...` |
-| `/gemini/v1/...` (future) | Gemini CLI | Google Gemini | `models/.../generateContent`, etc. |
+| `/gemini/v1beta/...` (`/v1` also accepted) | Gemini CLI | Google Generative Language | `POST models/{model}:generateContent`, `:streamGenerateContent`, `:countTokens` |
 
 `Endpoints/` becomes shape-organized:
 
@@ -2156,6 +2168,9 @@ Endpoints/
   Codex/                                     # M3+
     CodexResponsesEndpoint.cs                # POST /codex/responses
     CodexModelsEndpoint.cs                   # GET  /codex/models?client_version=...
+  Gemini/                                    # M4 client edge
+    GeminiGenerateContentEndpoint.cs         # POST generateContent / streamGenerateContent
+    GeminiCountTokensEndpoint.cs             # POST countTokens
 ```
 
 Configuration impact: Claude Code's `ANTHROPIC_BASE_URL` environment variable
@@ -2433,7 +2448,9 @@ src/CopilotBridge.Cli/
 │   │   │   ├── ClaudeCodeInboundAdapter.cs
 │   │   │   └── ClaudeCodeOutboundAdapter.cs
 │   │   ├── Codex/                               # M3 — OpenAI ↔ IR translators
-│   │   └── Gemini/                              # M4 — Gemini ↔ IR translators
+│   │   └── Gemini/                              # M4 — Google Gemini ↔ IR translators
+│   │       ├── GeminiToIrInboundAdapter.cs
+│   │       └── GeminiIrToResponseOutboundAdapter.cs
 │   │
 │   └── Routing/
 │       ├── CopilotModelRegistry.cs              # IModelRegistry impl: pure name normalize +
@@ -2461,6 +2478,8 @@ src/CopilotBridge.Cli/
 │   │   ├── CodexResponsesEndpoint.cs            # POST /codex/responses
 │   │   └── CodexModelsEndpoint.cs               # GET  /codex/models?client_version=...
 │   └── Gemini/                                  # M4
+│       ├── GeminiGenerateContentEndpoint.cs
+│       └── GeminiCountTokensEndpoint.cs
 │
 ├── Hosting/
 │   ├── KestrelServer.cs                         # builds + runs the HTTP host
@@ -2483,7 +2502,7 @@ src/CopilotBridge.Cli/
 
 ## 11. Evolution path
 
-### 11.1 Adding a new client (e.g. Gemini)
+### 11.1 Adding a new client (Gemini is the implemented example)
 
 1. Define source-generated DTOs for the client's request and response shape.
 2. Add the client's URL-prefixed endpoints.

@@ -1,6 +1,7 @@
 using CopilotBridge.Cli.Auth;
 using CopilotBridge.Cli.Endpoints.ClaudeCode;
 using CopilotBridge.Cli.Endpoints.Codex;
+using CopilotBridge.Cli.Endpoints.Gemini;
 using CopilotBridge.Cli.Endpoints.Images;
 using CopilotBridge.Cli.Endpoints.OpenAI;
 using CopilotBridge.Cli.Hosting.Options;
@@ -88,6 +89,8 @@ internal static class ServeCommand
         app.MapOpenAiModels();
         app.MapCodexModels();
         app.MapCodexResponses();
+        app.MapGeminiGenerateContent();
+        app.MapGeminiCountTokens();
         app.MapImages();
 
         try

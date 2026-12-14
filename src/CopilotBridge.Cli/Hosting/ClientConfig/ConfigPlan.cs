@@ -24,13 +24,38 @@ internal sealed record ConfigPlan(
     string TargetPath,
     string NewContent,
     string? OriginalContent,
-    IReadOnlyList<string> Summary)
+    IReadOnlyList<string> Summary,
+    IReadOnlyList<ConfigFileEdit>? AdditionalFiles = null)
 {
+    /// <summary>Every file in apply order. Existing configurators keep using the
+    /// primary-file constructor; compound configurators add extra edits.</summary>
+    public IReadOnlyList<ConfigFileEdit> Files
+    {
+        get
+        {
+            var primary = new ConfigFileEdit(TargetPath, NewContent, OriginalContent);
+            return AdditionalFiles is { Count: > 0 }
+                ? [primary, .. AdditionalFiles]
+                : [primary];
+        }
+    }
+
     /// <summary>True when the target file already exists with identical content —
     /// applying is a no-op and needs no write or backup.</summary>
-    public bool IsNoOp => OriginalContent is not null &&
-        string.Equals(OriginalContent, NewContent, System.StringComparison.Ordinal);
+    public bool IsNoOp => Files.All(static file => file.IsNoOp);
 
     /// <summary>True when the target file does not yet exist.</summary>
+    public bool IsNew => OriginalContent is null;
+}
+
+/// <summary>One atomic file replacement inside a possibly compound config plan.</summary>
+internal sealed record ConfigFileEdit(
+    string TargetPath,
+    string NewContent,
+    string? OriginalContent)
+{
+    public bool IsNoOp => OriginalContent is not null
+        && string.Equals(OriginalContent, NewContent, System.StringComparison.Ordinal);
+
     public bool IsNew => OriginalContent is null;
 }

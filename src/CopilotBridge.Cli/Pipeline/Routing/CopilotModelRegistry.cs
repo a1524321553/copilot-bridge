@@ -46,6 +46,10 @@ internal sealed class CopilotModelRegistry : IModelRegistry
         // /responses liveness, effort/field/tool and structured output probes.
         "gpt-6.2-astra",
         "gpt-6.2-sol",
+        // December2026_Gpt63Astra_CandidateContract_Probe (2026-12-14):
+        // exact-id /responses liveness and the complete effort/field/tool/image
+        // contract were live-confirmed before registration.
+        "gpt-6.3-astra",
         "gpt-5.6-luna-utility",
         "mai-code-2",
         // October2026_CandidateContracts_Probe (2026-10-27): exact-id /responses

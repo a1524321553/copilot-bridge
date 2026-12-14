@@ -159,6 +159,19 @@ internal static class RootCli
                 parseResult.GetValue(showContentOption),
                 parseResult.GetValue(nativeImagesOption))));
 
+        var configGeminiCli = new Command("gemini-cli",
+            "Point global Gemini CLI settings and .env at the bridge using an existing supported backend model");
+        configGeminiCli.Options.Add(configPortOption);
+        configGeminiCli.Options.Add(dryRunOption);
+        configGeminiCli.Options.Add(showContentOption);
+        configGeminiCli.SetAction((parseResult, _) => Task.FromResult(
+            ConfigCommand.Configure(
+                "gemini-cli",
+                ConfigScope.Global,
+                parseResult.GetValue(configPortOption),
+                parseResult.GetValue(dryRunOption),
+                parseResult.GetValue(showContentOption))));
+
         var configStatus = new Command("status",
             "Show connection/auth drift and observe client behavior values without rewriting them");
         configStatus.Options.Add(configPortOption);
@@ -168,11 +181,12 @@ internal static class RootCli
         var configCommand = new Command("config", "Configure a client connection to use this bridge");
         configCommand.Subcommands.Add(configClaudeCode);
         configCommand.Subcommands.Add(configCodex);
+        configCommand.Subcommands.Add(configGeminiCli);
         configCommand.Subcommands.Add(configStatus);
 
         // --- root -----------------------------------------------------------
         var root = new RootCommand(
-            $"{ProductInfo.Name} v{ProductInfo.Version}: GitHub Copilot reverse proxy for Claude Code");
+            $"{ProductInfo.Name} v{ProductInfo.Version}: GitHub Copilot reverse proxy for coding agents");
         root.Subcommands.Add(serveCommand);
         root.Subcommands.Add(authCommand);
         root.Subcommands.Add(debugCommand);
