@@ -50,6 +50,14 @@ and completed real tool tasks. Their isolated client logs contained no dispatch
 fatals, errors, or retries. Archive/extraction and staged Git hashes were also
 checked. Source and file hashes are recorded in the accompanying build record.
 
+The 2026-12-14 payload was built from source commit `1f1c9c6` with .NET SDK
+10.0.404. Real Codex 0.177.0 visibly listed and selected `gpt-6.3-astra` with
+only low/medium/high/xhigh/max, then completed seven matching custom-tool
+call/output round-trips through the exact staged AOT bridge. The final result
+reported the verified canary and correct 59.75 total. Its isolated client log
+contained zero router/dispatch fatals, ERROR rows, or retries. The verified
+bridge SHA-256 is recorded in `build-info.json` and `SHA256SUMS`.
+
 ## Refresh on the build machine
 
 Commit runtime source changes first, then run:
