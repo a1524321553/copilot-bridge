@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "runtime_identifier": "win-x64",
-  "source_commit": "1f1c9c605bca8496adf2dfb4403913a8cda6731c",
+  "source_commit": "1a344e3c7ad5dd678a8e5f21932154200c7db7c7",
   "sdk_version": "10.0.404",
-  "product_version": "0.1.0-dev+1f1c9c605bca8496adf2dfb4403913a8cda6731c",
-  "packaged_at_utc": "2026-12-14T05:57:36.1634535Z",
+  "product_version": "0.1.0-dev+1a344e3c7ad5dd678a8e5f21932154200c7db7c7",
+  "packaged_at_utc": "2026-12-25T04:40:31.5429555Z",
   "files": [
     {
       "name": "copilot-bridge.exe",
-      "bytes": 16047616,
-      "sha256": "513a690361c215fc9464220247bce89c6f1bdceec19ba70e189e72b36ddf16ea"
+      "bytes": 16042496,
+      "sha256": "abe9cd655a1c4887a06d79592a172397be18842530de6ccd0d4cc8606015a129"
     },
     {
       "name": "copilot-updater.exe",
-      "bytes": 5039616,
-      "sha256": "6dd4e4dfca2b25b0e6713b5ed63455ec63d2eb0be65d579f4cc5dbd47cde6224"
+      "bytes": 5033984,
+      "sha256": "079254b93d77b46bad2586b2f570d6af1b97cb826ae9124da1ce5a74104e93e2"
     },
     {
       "name": "appsettings.json",
