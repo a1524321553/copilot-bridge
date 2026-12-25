@@ -1,6 +1,7 @@
 ﻿using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using CopilotBridge.Cli.Copilot;
 using CopilotBridge.Cli.Hosting.Options;
@@ -65,14 +66,20 @@ internal sealed class CopilotResponsesStrategy : IUpstreamStrategy<MessagesReque
         // ── T2: IR MessagesRequest → Responses wire bytes ──
         var filterRecursiveAgentTool =
             _ccOptions.PreventRecursiveAgentDelegation && ctx.IsClaudeCodeSubagent;
+        var nativeCodex = ctx.Request.Path.StartsWith("/codex/", StringComparison.OrdinalIgnoreCase);
+        // Only for the upstream UTF-8 application/json body, never HTML or logs.
+        // Both writers must keep base64 '+' literal, including tool image history.
+        var writerOptions = nativeCodex
+            ? new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }
+            : default;
         var (body, vision, coercedEffort) = ResponsesRequestBuilder.Build(
             ctx.Request.Body, _profiles, filterRecursiveAgentTool, out var removedAgentTool,
-            out var downgradedImageOnUnknownModel, out var requestMutations);
+            out var downgradedImageOnUnknownModel, out var requestMutations, writerOptions);
         CodexPlaintextCollaboration? collaboration = null;
-        if (_collaborationOptions.Enabled && ctx.Request.Path.StartsWith("/codex/", StringComparison.OrdinalIgnoreCase))
+        if (_collaborationOptions.Enabled && nativeCodex)
         {
             collaboration = new CodexPlaintextCollaboration();
-            body = collaboration.PrepareRequest(body);
+            body = collaboration.PrepareRequest(body, writerOptions);
             if (collaboration.Active)
             {
                 requestMutations |= ResponsesRequestMutation.PlaintextCollaboration;
@@ -180,12 +187,10 @@ internal sealed class CopilotResponsesStrategy : IUpstreamStrategy<MessagesReque
             var keepAliveSeconds = IsStreamingClientRoute(ctx.Request.Path)
                 ? _timeout.KeepAliveIntervalSeconds
                 : 0;
-            var preserveNativeEvents = ctx.Request.Path.StartsWith(
-                "/codex/", StringComparison.OrdinalIgnoreCase);
-            if (preserveNativeEvents)
+            if (nativeCodex)
                 ctx.Response.NativeResponsesEvents = new NativeResponsesEventLedger();
             ctx.Response.EventStream = TranslateStreamAsync(
-                resp, ctx.Request.Body.Model, capture, keepAliveSeconds, preserveNativeEvents, collaboration, ctx.Ct);
+                resp, ctx.Request.Body.Model, capture, keepAliveSeconds, nativeCodex, collaboration, ctx.Ct);
             _log.LogDebug(
                 "strategy {Name}: T3 streaming (content-type={ContentType} keepAlive={KeepAliveSeconds}s)",
                 Name, contentType, keepAliveSeconds);

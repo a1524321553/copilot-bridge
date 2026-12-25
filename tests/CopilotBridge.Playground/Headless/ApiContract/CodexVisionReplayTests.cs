@@ -36,7 +36,8 @@ public class CodexVisionReplayTests(ITestOutputHelper output)
         await using var bridge = await ServeProcess.StartAsync(new ServeInvocation(
             ServeScenario.Gpt56ToAstra,
             CredentialSourceDirectory: credentialSource,
-            CredentialStagingMode: CredentialStagingMode.CopilotPluginVersionThree));
+            CredentialStagingMode: CredentialStagingMode.CopilotPluginVersionThree,
+            BridgeBinaryDirectory: Environment.GetEnvironmentVariable("COPILOT_BRIDGE_TEST_NATIVE_BINARY_DIRECTORY")));
         var reader = new BridgeLogReader(bridge.TraceDir);
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{bridge.BaseUrl}/codex/responses");

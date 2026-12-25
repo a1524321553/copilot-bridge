@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.ServerSentEvents;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CopilotBridge.Cli.Copilot;
 using CopilotBridge.Cli.Hosting.Options;
@@ -428,14 +430,57 @@ public sealed class CodexPlaintextCollaborationTests
     public async Task StrategyAppliesToDefaultOrExplicitlyEnabledNativeRequests(bool? enabled, string path, bool projected)
     {
         var body = Request();
+        var (sentBytes, context) = await ForwardAsync(body, path, enabled);
+        var sent = JsonNode.Parse(sentBytes)!;
+        Assert.Equal(projected ? "bridge_plaintext_collaboration" : "collaboration", sent["tools"]![0]!["name"]!.GetValue<string>());
+        Assert.Equal(projected, context.Response.RequestMutationCodes.Contains("policy.plaintext_collaboration", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NativeImages_KeepLiteralBase64OnFinalWire(bool collaborationEnabled)
+    {
+        // Use the captured view_image output alongside attached and function
+        // images. Compare the final POST bytes: parsed JSON hides escape overhead.
+        var body = Request();
+        var input = body["input"]!.AsArray();
+        var capture = JsonNode.Parse(File.ReadAllBytes(Path.Combine(
+            AppContext.BaseDirectory, "Fixtures", "Codex", "native-vision-tool-output.json")))!;
+        var output = capture["body"]!["input"]!.AsArray()
+            .Single(item => item!["type"]!.GetValue<string>() == "custom_tool_call_output")!;
+        var image = output["output"]!.AsArray().Single(part => part!["type"]!.GetValue<string>() == "input_image")!;
+        var url = image["image_url"]!.GetValue<string>();
+        Assert.Contains('+', url);
+        input.Add(output.DeepClone());
+        input.Add(new JsonObject { ["type"] = "message", ["role"] = "user",
+            ["content"] = new JsonArray(image.DeepClone()) });
+        input.Add(new JsonObject { ["type"] = "function_call_output", ["call_id"] = "call_image",
+            ["output"] = new JsonArray(image.DeepClone()) });
+        const string text = "中文 + literal \\u002B, \"quote\"\nnext";
+        body["instructions"] = text;
+
+        var (sent, _) = await ForwardAsync(body, "/codex/responses", collaborationEnabled);
+        var parsed = JsonNode.Parse(sent)!;
+        Assert.Equal(text, parsed["instructions"]!.GetValue<string>());
+        Assert.True(JsonNode.DeepEquals(output, parsed["input"]!.AsArray()
+            .Single(item => item!["type"]!.GetValue<string>() == "custom_tool_call_output")));
+        Assert.Equal(3, sent.AsSpan().Count(Encoding.UTF8.GetBytes(url)));
+    }
+
+    private static async Task<(byte[] Sent, BridgeContext<MessagesRequest> Context)> ForwardAsync(
+        JsonObject body, string path, bool? enabled)
+    {
         body["stream"] = false;
+        // Match the client's literal '+' spelling even for raw passthrough items.
+        var json = body.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         var context = new BridgeContext<MessagesRequest>
         {
             Response = new BridgeResponse(),
             Request = new BridgeRequest<MessagesRequest>
             {
                 Method = "POST", Path = path,
-                Body = CodexRoundTrip.ToIr(CodexRoundTrip.ParseRequest(body.ToJsonString())),
+                Body = CodexRoundTrip.ToIr(CodexRoundTrip.ParseRequest(json)),
             },
         };
         var client = new CapturingClient();
@@ -445,9 +490,7 @@ public sealed class CodexPlaintextCollaborationTests
             collaborationOptions: enabled is { } selected
                 ? Options.Create(new CodexPlaintextCollaborationOptions { Enabled = selected }) : null);
         await strategy.ForwardAsync();
-        var sent = JsonNode.Parse(client.Sent!)!;
-        Assert.Equal(projected ? "bridge_plaintext_collaboration" : "collaboration", sent["tools"]![0]!["name"]!.GetValue<string>());
-        Assert.Equal(projected, context.Response.RequestMutationCodes.Contains("policy.plaintext_collaboration", StringComparison.Ordinal));
+        return (client.Sent!, context);
     }
 
     private static CodexPlaintextCollaboration ActiveAdapter()

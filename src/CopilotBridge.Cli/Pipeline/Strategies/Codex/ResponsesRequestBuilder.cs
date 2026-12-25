@@ -111,7 +111,8 @@ internal static class ResponsesRequestBuilder
         bool filterRecursiveAgentTool,
         out bool removedAgentTool,
         out bool downgradedImageOnUnknownModel,
-        out ResponsesRequestMutation mutations)
+        out ResponsesRequestMutation mutations,
+        JsonWriterOptions writerOptions = default)
     {
         removedAgentTool = false;
         downgradedImageOnUnknownModel = false;
@@ -152,7 +153,7 @@ internal static class ResponsesRequestBuilder
         var vision = false;
         string? effort = null;   // coerced effort actually written to the wire; hoisted so the return below (outside the writer's using) can report it
         using var buffer = new MemoryStream();
-        using (var w = new Utf8JsonWriter(buffer))
+        using (var w = new Utf8JsonWriter(buffer, writerOptions))
         {
             w.WriteStartObject();
             w.WriteString("model", ir.Model);

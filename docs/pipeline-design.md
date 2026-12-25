@@ -1307,6 +1307,12 @@ standalone named outputs, and activates `Copilot-Vision-Request: true`. This is
 header bookkeeping only: it never translates the native output, scans literal
 JSON inside text, or interprets unrelated nested metadata as image content.
 
+For native Codex requests, both the Responses writer and any subsequent
+collaboration projection use compact UTF-8 JSON on the upstream HTTP request.
+In particular, literal base64 `+` characters must not expand to `\u002B`. Opaque
+items copied as raw JSON keep their original spelling. This changes no image
+data, history, response encoding, or request size limits.
+
 Responses reasoning items follow the same push/pull split. T3 pushes the whole
 item into the IR unconditionally — a hidden `redacted_thinking` block carrying
 the opaque blob plus a `bridge_reasoning_item` marker holding the original item

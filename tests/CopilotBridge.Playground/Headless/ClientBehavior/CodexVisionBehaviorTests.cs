@@ -34,10 +34,12 @@ public class CodexVisionBehaviorTests(ITestOutputHelper output)
                 "Set COPILOT_BRIDGE_TEST_PLUGIN_CREDENTIAL_SOURCE_DIRECTORY to a scratch "
                 + "directory containing a freshly authorized version-3 credential.");
 
+        var binaryDirectory = Environment.GetEnvironmentVariable("COPILOT_BRIDGE_TEST_NATIVE_BINARY_DIRECTORY");
         await using var bridge = await ServeProcess.StartAsync(new ServeInvocation(
             ServeScenario.Gpt56ToAstra,
             CredentialSourceDirectory: credentialSource,
-            CredentialStagingMode: CredentialStagingMode.CopilotPluginVersionThree));
+            CredentialStagingMode: CredentialStagingMode.CopilotPluginVersionThree,
+            BridgeBinaryDirectory: binaryDirectory));
         using var work = ClientBehaviorSupport.NewWorkDir(caseId);
         using var codexHome = ClientBehaviorSupport.NewWorkDir(caseId + "-home");
         var challenge = CodexVisionChallenge.Create();
@@ -96,6 +98,12 @@ public class CodexVisionBehaviorTests(ITestOutputHelper output)
             ["observedAnswerPath"] = savedAnswerPath,
             ["clientTurnStatus"] = result.TurnStatus,
         };
+        if (binaryDirectory is not null)
+        {
+            var binary = Path.GetFullPath(Path.Combine(binaryDirectory, "copilot-bridge.exe"));
+            visualEvidence["bridgePath"] = binary;
+            visualEvidence["bridgeSha256"] = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(binary)));
+        }
         await File.WriteAllTextAsync(visionEvidencePath,
             visualEvidence.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 

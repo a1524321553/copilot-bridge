@@ -23,7 +23,7 @@ internal sealed class CodexPlaintextCollaboration
 
     internal bool Active => _actions.Count > 0;
 
-    internal byte[] PrepareRequest(byte[] body)
+    internal byte[] PrepareRequest(byte[] body, JsonWriterOptions writerOptions = default)
     {
         _actions.Clear();
         _tools.Clear();
@@ -71,7 +71,7 @@ internal sealed class CodexPlaintextCollaboration
         }
         ProjectChoice(root["tool_choice"], ClientNamespace, UpstreamNamespace, response: false);
         root["store"] = false;
-        return Bytes(root);
+        return Bytes(root, writerOptions);
     }
 
     internal byte[] RestoreResponse(byte[] body)
@@ -262,10 +262,10 @@ internal sealed class CodexPlaintextCollaboration
     private static string? Text(JsonNode? value) =>
         value is JsonValue v && v.TryGetValue<string>(out var text) ? text : null;
 
-    private static byte[] Bytes(JsonNode value)
+    private static byte[] Bytes(JsonNode value, JsonWriterOptions writerOptions = default)
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer)) value.WriteTo(writer);
+        using (var writer = new Utf8JsonWriter(buffer, writerOptions)) value.WriteTo(writer);
         return buffer.ToArray();
     }
 }
